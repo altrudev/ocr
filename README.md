@@ -1,106 +1,64 @@
 # ALTRU OCR
 
-**Free, private, offline text recognition that runs entirely in your browser.**
+**Read the text in a photo or scan, on your own device. Your pictures are never uploaded.**
 
-No servers. No API keys. No data leaves your device. Ever.
+[**Open the app**](https://altrudev.github.io/ocr/)
 
-[**→ Launch App**](https://altrudev.github.io/ocr/)
+## What it does
 
----
+- Choose, drop or paste a picture, or take one with the camera. The text appears in a box you can edit and copy.
+- Straightens tilted pages (up to about 10 degrees), evens out shadows, and handles light text on a dark screen.
+- Says which lines it is unsure of, and how many unclear lines it left out.
+- Works without a connection once the first picture has been read. The page says so when everything is really stored.
+- Can be installed on a phone or computer from the browser menu.
 
-## What It Does
+## What it doesn't do
 
-Upload an image or snap a photo with your camera. ALTRU OCR extracts the text using PaddleOCR — one of the most accurate open-source OCR engines in the world — running 100% locally in your browser via WebAssembly.
-
-Your documents, receipts, screenshots, and photos never touch a server.
-
-## Features
-
-- **Fully offline** after first visit — works on airplane mode
-- **Camera input** — point your phone at text and capture
-- **Smart preprocessing** — auto-fixes contrast, skew, noise, and borders before OCR
-- **5 presets** — Auto, Clean Scan, Phone Photo, Old/Degraded, Receipt
-- **Layout analysis** — detects headings, paragraphs, captions with reading order
-- **Confidence scoring** — calibrated per-region scores so you know what to trust
-- **Installable PWA** — add to home screen, use like a native app
-- **Zero cost** — no accounts, no limits, no ads
-
-## How It Works
-
-1. **You open the app** — static HTML/JS/CSS loads instantly from GitHub Pages
-2. **First use** — the engine downloads two small AI models (~10MB) from GitHub and caches them via Service Worker
-3. **You upload or photograph a document** — the image goes through a preprocessing pipeline (contrast enhancement, deskew, noise removal, binarization)
-4. **PaddleOCR runs locally** — DB algorithm detects text regions, CRNN network reads each one, CTC decoder produces text
-5. **Layout analysis + confidence calibration** — regions are classified (heading, paragraph, caption), sorted into reading order, and scored for reliability
-6. **You get structured results** — plain text, per-region breakdowns, and processing metadata
-
-All of this happens on your device in your browser tab. The AI models run via ONNX Runtime WebAssembly — no GPU required, works on any modern browser.
-
-## Preprocessing Pipeline
-
-Real-world images need cleanup before OCR can work well. The engine applies (based on your selected preset):
-
-| Step | What It Does | Why It Matters |
-|---|---|---|
-| Scale normalization | Resizes to the OCR sweet spot | Too small = missed text, too large = slow |
-| CLAHE | Adaptive contrast enhancement | Fixes shadows, uneven lighting, flash glare |
-| Grayscale | Luminance conversion | Reduces noise from color channels |
-| Deskew | Detects and corrects rotation | Skewed text = garbled output |
-| Median filter | Removes salt-and-pepper noise | Scanner artifacts, compression noise |
-| Sauvola binarization | Adaptive black/white threshold | Handles colored paper, gradient backgrounds |
-
-## Tech Stack
-
-- **PaddleOCR** (Baidu, Apache 2.0) — PP-OCRv3 detection + PP-OCRv4 recognition models
-- **ONNX Runtime Web** (Microsoft, MIT) — browser-based AI inference via WebAssembly
-- **Vanilla JS** — no framework, no build step, no dependencies beyond ONNX Runtime
-- **Service Worker** — caches everything for true offline operation
+- It reads **printed English** (letters, digits and common signs, no accents). Other languages come out wrong.
+- Handwriting, and pages turned sideways or upside down, are not supported.
+- It can misread. Check numbers, dates and amounts against the picture.
+- The first picture downloads about 24 MB from the site the app is on.
 
 ## Privacy
 
-This is not a privacy policy with asterisks. The architecture makes surveillance impossible:
+The page carries a rule (Content Security Policy) that makes the browser refuse every connection except to the site the
+app itself came from. The app only fetches its own files from there. There are no accounts, cookies or statistics. The
+site that hosts the app can still see that you visited, as with any website.
 
-- The app is static files on GitHub Pages — there is no server to send data to
-- OCR processing runs in your browser's JavaScript engine
-- AI models are downloaded once and cached locally
-- No analytics, no tracking, no cookies, no accounts
-- The source code is right here — read every line
+## Host it yourself
 
-## Self-Hosting
+Copy this folder to any web server with HTTPS. There is nothing to build. To try it on your own computer:
 
-These are just static files. Host them anywhere:
+    python3 -m http.server 8000
 
-- **GitHub Pages** — push to a repo, enable Pages
-- **Any web server** — upload the files, done
-- **Local** — open `index.html` in a browser (camera requires HTTPS)
-- **cPanel / Apache / Nginx** — drop into public_html
+then open `http://localhost:8000`. Opening `index.html` straight from the disk doesn't work, because browsers block the
+engine there.
 
 ## Files
 
-| File | What It Is |
+| File | What it is |
 |---|---|
-| `index.html` | Entry point — loads ONNX Runtime from CDN |
-| `app.js` | Complete application — preprocessing + OCR inference + UI |
-| `app.css` | All styles |
-| `sw.js` | Service Worker for offline caching |
-| `manifest.json` | PWA manifest for install-to-home-screen |
-| `icon-192.png` | App icon (192×192) |
-| `icon-512.png` | App icon (512×512) |
-| `favicon.ico` | Browser tab icon |
+| `index.html`, `app.css`, `app.js` | The page |
+| `engine.js` | Cleans up the picture, finds the lines, reads them |
+| `instantly-ocr.js` | Extra for card and coupon apps: name, expiry date, offer and barcode number. Load `engine.js` first |
+| `sw.js` | Keeps the app working offline |
+| `vendor/` | The models and the runtime, with their licences and checksums. See `vendor/README.md` |
 
-Total: 8 files, 61KB. The AI models (~10MB) download on first use and cache automatically.
+## Tests
+
+    node --test                                   # the logic, nothing to install
+    PLAYWRIGHT=/folder node tests/browser.mjs     # the whole app in a real browser (needs Playwright)
+
+The browser test draws its own pictures, and checks the text it gets back against what it drew. On 30 December 2026:
+plain, tilted (4 and -6 degrees), dark-screen, 12-megapixel shaded, and receipt pictures were read without a mistake, and
+a grainy yellowed page at 99.2%. These are drawn pictures. Real photos are harder.
 
 ## Credits
 
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) by Baidu — OCR models (Apache 2.0)
-- [ppu-paddle-ocr](https://github.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr) — ONNX inference reference (MIT)
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) by Microsoft — browser inference (MIT)
-- [RapidOCR](https://github.com/RapidAI/RapidOCR) — community model conversions
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) by Baidu: the models (Apache 2.0)
+- [ppu-paddle-ocr](https://github.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr): the models in ONNX form
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) by Microsoft (MIT)
 
 ## License
 
-MIT
-
----
-
-**[ALTRU.dev](https://altru.dev)** — Code for Humanity
+MIT, except `vendor/`, which keeps its own licences. By [ALTRU.dev](https://altru.dev).

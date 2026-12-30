@@ -3,29 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The browser itself refuses to send anything to any other server. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' blob:; media-src 'self' blob: mediastream:; style-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0F1923">
-  <meta name="description" content="Offline-first OCR powered by PaddleOCR — by ALTRU.dev, Code for Humanity. No servers, no API keys, no data leaves your device.">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta property="og:title" content="ALTRU OCR — Offline Text Recognition">
-  <meta property="og:description" content="Free, private, offline OCR. Runs entirely in your browser via PaddleOCR + WebAssembly.">
+  <meta name="description" content="Read the text in a photo or scan, on your own device. Your pictures are never uploaded.">
+  <meta property="og:title" content="ALTRU OCR">
+  <meta property="og:description" content="Read the text in a photo or scan, on your own device. Your pictures are never uploaded.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <title>ALTRU OCR — Offline Text Recognition</title>
+  <title>ALTRU OCR: read text from a picture</title>
   <link rel="stylesheet" href="app.css">
-  <!-- ONNX Runtime Web — the only external dependency -->
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
-  <div id="app">
-    <!-- Loading state before JS initializes -->
-    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:1rem">
-      <div style="width:3rem;height:3rem;border-radius:0.75rem;background:linear-gradient(135deg,#FF6B6B,#2EC4B6);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:1.25rem">A</div>
-      <p style="color:rgba(255,255,255,0.5);font-size:0.85rem">Loading ALTRU OCR...</p>
-    </div>
-  </div>
+  <header>
+    <h1>ALTRU OCR</h1>
+    <p id="offline" role="status"></p>
+  </header>
+  <main>
+    <section class="source" aria-label="Your picture">
+      <div id="frame" class="frame">
+        <p id="hint">Pick a picture with English text in it, drop one here, or paste one.</p>
+        <img id="preview" alt="The picture being read" hidden>
+        <video id="video" autoplay playsinline muted hidden aria-label="Camera"></video>
+      </div>
+      <div class="actions">
+        <input type="file" id="file" accept="image/*" class="offscreen">
+        <label for="file" id="pick" class="button primary">Choose picture</label>
+        <button type="button" id="camera" class="button">Use the camera</button>
+        <button type="button" id="shoot" class="button primary" hidden>Take the picture</button>
+        <button type="button" id="cancel" class="button" hidden>Close the camera</button>
+      </div>
+      <p class="note">Your picture stays on this device. It is never uploaded.</p>
+    </section>
+    <section class="result" aria-label="The text">
+      <div id="status" role="status">The text will appear here.</div>
+      <progress id="progress" max="1" value="0" hidden aria-label="Progress"></progress>
+      <div id="output" hidden>
+        <label for="text" class="offscreen">Text found in the picture</label>
+        <textarea id="text" spellcheck="false" rows="12"></textarea>
+        <div class="actions"><button type="button" id="copy" class="button primary">Copy the text</button></div>
+        <details>
+          <summary>Line by line</summary>
+          <ol id="lines"></ol>
+          <p id="facts" class="note"></p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer><a href="https://github.com/altrudev/ocr">Source code</a> by <a href="https://altru.dev">ALTRU.dev</a></footer>
+  <noscript>This page needs JavaScript, because the reading happens on your device and not on a server.</noscript>
+  <script src="engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
